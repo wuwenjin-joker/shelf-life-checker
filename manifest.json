@@ -1,0 +1,17 @@
+{
+  "name": "保质期出库判断",
+  "short_name": "效期判断",
+  "description": "仓储保质期规则判断工具 - 1/3与1/5效期出库检查",
+  "start_url": "/warehouse-shelf-life.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f1f5f9",
+  "theme_color": "#1e40af",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%232563eb'/><text x='50' y='68' font-size='55' text-anchor='middle' fill='white'>📦</text></svg>",
+      "sizes": "100x100",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="效期判断">
+<meta name="theme-color" content="#1e40af">
+<meta name="description" content="仓储保质期规则判断工具">
+<link rel="manifest" href="/manifest.json">
+<title>保质期出库判断</title>
+<style>
+/* ===== Reset & Base ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --primary: #2563eb;
+  --primary-dark: #1d4ed8;
+  --primary-light: #eff6ff;
+  --success: #10b981;
+  --success-light: #ecfdf5;
+  --warning: #f59e0b;
+  --warning-light: #fffbeb;
+  --danger: #ef4444;
+  --danger-light: #fef2f2;
+  --critical: #f97316;
+  --critical-light: #fff7ed;
+  --bg: #f1f5f9;
+  --card-bg: #ffffff;
+  --text: #1e293b;
+  --text-secondary: #64748b;
+  --text-muted: #94a3b8;
+  --border: #e2e8f0;
+  --border-light: #f1f5f9;
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+  --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+  --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.07), 0 2px 4px -2px rgba(0,0,0,0.05);
+  --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.08), 0 4px 6px -4px rgba(0,0,0,0.04);
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+}
+
+html { font-size: 16px; -webkit-tap-highlight-color: transparent; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  min-height: 100vh;
+  min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ===== App Container ===== */
+.app-container { max-width: 500px; margin: 0 auto; padding: 0 16px 40px; width: 100%; flex: 1; }
+
+/* ===== Header ===== */
+.app-header {
+  background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 50%, #1d4ed8 100%);
+  color: #fff;
+  padding: 24px 16px 20px;
+  margin: 0 -16px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 4px 20px rgba(37,99,235,0.3);
+}
+.app-header h1 { font-size: 1.3rem; font-weight: 700; letter-spacing: 0.5px; }
+.app-header .subtitle { font-size: 0.78rem; opacity: 0.85; margin-top: 2px; }
+
+/* ===== Card ===== */
+.card {
+  background: var(--card-bg);
+  border-radius: var(--radius-lg);
+  padding: 20px 16px;
+  margin: 18px 0;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border-light);
+}
+.card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.card-header h2 { font-size: 1.05rem; font-weight: 600; }
+.card-header .help-btn {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+  background: #fff;
+  font-size: 0.95rem;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+}
+.card-header .help-btn:hover { background: var(--primary-light); border-color: var(--primary); }
+.card-header .help-btn:active { transform: scale(0.93); }
+
+/* ===== Form Elements ===== */
+.form-group { margin-bottom: 14px; }
+.form-group label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 5px;
+}
+.form-row { display: flex; gap: 10px; }
+.form-row .form-group { flex: 1; }
+
+input[type="date"],
+input[type="number"] {
+  width: 100%;
+  padding: 12px 14px;
+  font-size: 1rem;
+  font-family: var(--font);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: #f8fafc;
+  color: var(--text);
+  transition: all 0.2s;
+  -webkit-appearance: none;
+  appearance: none;
+}
+input:focus {
+  outline: none;
+  border-color: var(--primary);
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+}
+input::placeholder { color: var(--text-muted); }
+
+/* ===== Preset Buttons ===== */
+.preset-row {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+.preset-btn {
+  padding: 5px 12px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  font-family: var(--font);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.preset-btn:hover { background: var(--primary-light); color: var(--primary); border-color: var(--primary); }
+.preset-btn:active { transform: scale(0.95); background: var(--primary); color: #fff; }
+
+/* ===== Rule Selector (Segmented) ===== */
+.rule-selector {
+  display: flex;
+  gap: 0;
+  background: #f1f5f9;
+  border-radius: var(--radius-sm);
+  padding: 4px;
+  margin-bottom: 4px;
+}
+.rule-btn {
+  flex: 1;
+  padding: 10px 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-family: var(--font);
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.rule-btn.active {
+  background: #fff;
+  color: var(--primary);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+.rule-btn:active { transform: scale(0.96); }
+
+.custom-rule-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 8px 12px;
+  background: #f8fafc;
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+}
+.custom-rule-input.hidden { display: none; }
+.custom-rule-input input { width: 70px; text-align: center; padding: 7px 8px; }
+
+/* ===== Button ===== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 14px 20px;
+  font-size: 1rem;
+  font-weight: 700;
+  font-family: var(--font);
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.2s;
+  -webkit-appearance: none;
+  background: var(--primary);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(37,99,235,0.3);
+  letter-spacing: 1px;
+}
+.btn:hover { background: var(--primary-dark); }
+.btn:active { transform: scale(0.97); background: #1e40af; }
+
+/* ===== Result Panel ===== */
+.result-panel {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: var(--radius);
+  border: 1.5px solid var(--border);
+  animation: fadeInUp 0.35s ease;
+}
+.result-panel.pass { border-color: #a7f3d0; background: var(--success-light); }
+.result-panel.fail { border-color: #fecaca; background: var(--danger-light); }
+
+.result-verdict {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(0,0,0,0.06);
+}
+.result-icon {
+  width: 48px; height: 48px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.6rem;
+  flex-shrink: 0;
+}
+.result-panel.pass .result-icon { background: #d1fae5; }
+.result-panel.fail .result-icon { background: #fee2e2; }
+.result-verdict-text { font-size: 1.1rem; font-weight: 700; }
+.result-panel.pass .result-verdict-text { color: #059669; }
+.result-panel.fail .result-verdict-text { color: #dc2626; }
+
+.result-details { font-size: 0.84rem; color: var(--text-secondary); }
+.result-details .detail-row { display: flex; justify-content: space-between; padding: 4px 0; }
+.result-details .detail-row span:last-child { font-weight: 500; color: var(--text); }
+
+/* ===== Progress Bar ===== */
+.progress-container { margin: 12px 0; }
+.progress-bar {
+  position: relative;
+  height: 12px;
+  background: #e2e8f0;
+  border-radius: 6px;
+  overflow: visible;
+}
+.progress-fill {
+  height: 100%;
+  border-radius: 6px;
+  transition: width 0.5s ease, background 0.5s ease;
+}
+.progress-fill.fresh { background: linear-gradient(90deg, #10b981, #34d399); }
+.progress-fill.warning { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+.progress-fill.critical { background: linear-gradient(90deg, #f97316, #fb923c); }
+.progress-fill.expired { background: linear-gradient(90deg, #ef4444, #f87171); }
+
+.progress-markers { position: relative; height: 16px; margin-top: 2px; }
+.progress-marker {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.progress-marker::before {
+  content: '';
+  display: block;
+  width: 1.5px;
+  height: 8px;
+  background: var(--text-muted);
+  margin: 0 auto 1px;
+}
+.progress-info { display: flex; justify-content: space-between; font-size: 0.74rem; color: var(--text-muted); margin-top: 4px; }
+
+/* ===== Rule Detail ===== */
+.rule-detail {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(0,0,0,0.03);
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.rule-detail .rule-item { display: flex; align-items: center; gap: 4px; }
+.rule-detail .rule-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.rule-detail .rule-dot.pass-rule { background: var(--success); }
+.rule-detail .rule-dot.fail-rule { background: var(--danger); }
+
+/* ===== Reason Text ===== */
+.reason-text { font-size: 0.8rem; margin-top: 8px; line-height: 1.5; }
+.reason-text.warn { color: #b45309; }
+.reason-text.danger { color: #dc2626; }
+.reason-text.info { color: #059669; }
+
+/* ===== Info Modal ===== */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: fadeIn 0.2s ease;
+}
+.modal-overlay.hidden { display: none; }
+.modal-content {
+  background: #fff;
+  border-radius: var(--radius-lg);
+  padding: 24px 20px;
+  max-width: 400px;
+  width: 100%;
+  box-shadow: var(--shadow-lg);
+  animation: scaleIn 0.2s ease;
+}
+.modal-content h3 { margin-bottom: 12px; font-size: 1.1rem; }
+.modal-content p { font-size: 0.85rem; color: var(--text-secondary); line-height: 1.7; margin-bottom: 8px; }
+
+/* ===== Footer ===== */
+.app-footer {
+  text-align: center;
+  padding: 16px;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-top: auto;
+}
+
+/* ===== Animations ===== */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 380px) {
+  .form-row { flex-direction: column; gap: 8px; }
+  .rule-btn { font-size: 0.74rem; padding: 9px 3px; }
+  .app-header { padding: 18px 12px 16px; }
+  .app-header h1 { font-size: 1.15rem; }
+  .card { padding: 16px 12px; }
+}
+</style>
+</head>
+<body>
+
+<div class="app-container">
+
+  <!-- Header -->
+  <header class="app-header">
+    <h1>📦 保质期出库判断</h1>
+    <p class="subtitle">效期规则计算器 · 拣货合规检查</p>
+  </header>
+
+  <!-- Main Card -->
+  <section class="card">
+    <div class="card-header">
+      <h2>🔍 效期检查</h2>
+      <button class="help-btn" onclick="toggleInfoModal()" title="规则说明">?</button>
+    </div>
+
+    <form id="checkForm" autocomplete="off">
+      <div class="form-row">
+        <div class="form-group">
+          <label>生产日期</label>
+          <input type="date" id="productionDate" required>
+        </div>
+        <div class="form-group">
+          <label>保质期（天）</label>
+          <input type="number" id="shelfLife" placeholder="365" required min="1" max="36500" inputmode="numeric">
+          <div class="preset-row">
+            <button type="button" class="preset-btn" data-days="365">1年</button>
+            <button type="button" class="preset-btn" data-days="1095">3年</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>出库效期规则</label>
+        <div class="rule-selector" id="ruleSelector">
+          <button type="button" class="rule-btn active" data-rule="1/3">1/3 规则</button>
+          <button type="button" class="rule-btn" data-rule="1/5">1/5 规则</button>
+          <button type="button" class="rule-btn" data-rule="both">两者都要</button>
+          <button type="button" class="rule-btn" data-rule="custom">自定义</button>
+        </div>
+        <div class="custom-rule-input hidden" id="customRuleBox">
+          <span>效期消耗 ≤</span>
+          <input type="number" id="customPercent" value="25" min="1" max="99" inputmode="numeric">
+          <span>%（剩余 ≥ <strong id="customRemainText">75</strong>%）</span>
+        </div>
+      </div>
+
+      <button type="submit" class="btn">✅ 开始判断</button>
+    </form>
+
+    <!-- Result -->
+    <div id="resultPanel" style="display:none;"></div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="app-footer">
+    数据仅在本地浏览器中计算，不会上传到服务器
+  </footer>
+</div>
+
+<!-- Info Modal -->
+<div class="modal-overlay hidden" id="infoModal" onclick="if(event.target===this) toggleInfoModal()">
+  <div class="modal-content">
+    <h3>📖 效期规则说明</h3>
+    <p><strong>1/3 效期规则：</strong>已消耗的保质期天数不得超过总保质期的 <strong>1/3</strong>（即剩余效期 ≥ 总效期的 2/3），满足此条件方可拣货出库。</p>
+    <p><strong>1/5 效期规则：</strong>已消耗的保质期天数不得超过总保质期的 <strong>1/5</strong>（即剩余效期 ≥ 总效期的 4/5），此规则更为严格。</p>
+    <p><strong>两者都要：</strong>必须同时满足 1/3 规则和 1/5 规则，取最严格标准。</p>
+    <p><strong>自定义：</strong>可自行设定消耗比例上限（如 25% 表示消耗不超过 1/4）。</p>
+    <p style="color:var(--danger)"><strong>⚠ 已过期商品（剩余天数 ≤ 0）无论选择何种规则，均不可拣货。</strong></p>
+    <button class="btn" onclick="toggleInfoModal()" style="margin-top:16px;">我知道了</button>
+  </div>
+</div>
+
+<script>
+// ===========================
+// 保质期出库判断计算器
+// ===========================
+
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => document.querySelectorAll(sel);
+
+let selectedRule = '1/3';
+
+const form = $('#checkForm');
+const dateInput = $('#productionDate');
+const lifeInput = $('#shelfLife');
+const resultPanel = $('#resultPanel');
+const infoModal = $('#infoModal');
+const customRuleBox = $('#customRuleBox');
+const customPercentInput = $('#customPercent');
+const customRemainText = $('#customRemainText');
+
+// === Formatting ===
+function formatDate(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+// === Calculation ===
+function computeShelfLife(productionDateStr, shelfLifeDays) {
+  const prodDate = new Date(productionDateStr + 'T00:00:00');
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+
+  const expiryDate = new Date(prodDate);
+  expiryDate.setDate(expiryDate.getDate() + shelfLifeDays);
+
+  const elapsedMs = now.getTime() - prodDate.getTime();
+  const elapsedDays = Math.floor(elapsedMs / (1000 * 60 * 60 * 24));
+  const remainingDays = shelfLifeDays - elapsedDays;
+
+  return {
+    productionDate: prodDate,
+    expiryDate,
+    elapsedDays,
+    remainingDays,
+    totalDays: shelfLifeDays,
+    elapsedRatio: Math.min(Math.max(elapsedDays / shelfLifeDays, 0), 2),
+    remainingRatio: Math.min(Math.max(remainingDays / shelfLifeDays, -1), 1),
+    isExpired: remainingDays < 0,
+  };
+}
+
+function getRuleThreshold(rule) {
+  if (rule === '1/3') return 1 / 3;
+  if (rule === '1/5') return 1 / 5;
+  if (rule === 'both') return 1 / 5;
+  if (rule === 'custom') return (parseInt(customPercentInput.value) || 25) / 100;
+  return 1 / 3;
+}
+
+function checkRules(calc, rule) {
+  const threshold = getRuleThreshold(rule);
+  const rule1_3 = calc.elapsedRatio <= 1 / 3;
+  const rule1_5 = calc.elapsedRatio <= 1 / 5;
+
+  let canPick;
+  if (calc.isExpired) {
+    canPick = false;
+  } else if (rule === 'both') {
+    canPick = rule1_3 && rule1_5;
+  } else {
+    canPick = calc.elapsedRatio <= threshold;
+  }
+
+  let status;
+  if (calc.isExpired) status = 'expired';
+  else if (calc.elapsedRatio <= 1 / 5) status = 'fresh';
+  else if (calc.elapsedRatio <= 1 / 3) status = 'warning';
+  else status = 'critical';
+
+  return { canPick, rule1_3, rule1_5, status, threshold };
+}
+
+function getRuleLabel(rule) {
+  const pct = parseInt(customPercentInput.value) || 25;
+  const map = {
+    '1/3': '1/3 效期规则',
+    '1/5': '1/5 效期规则',
+    'both': '双规则（1/3 且 1/5）',
+    'custom': `自定义 ≤${pct}%`
+  };
+  return map[rule] || rule;
+}
+
+function getProgressClass(status) {
+  return { fresh: 'fresh', warning: 'warning', critical: 'critical', expired: 'expired' }[status] || 'critical';
+}
+
+// === Rule Selector ===
+function setupRuleSelector() {
+  const btns = $$('.rule-btn');
+  btns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      btns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedRule = btn.dataset.rule;
+      customRuleBox.classList.toggle('hidden', selectedRule !== 'custom');
+    });
+  });
+
+  customPercentInput.addEventListener('input', () => {
+    const val = parseInt(customPercentInput.value) || 0;
+    customRemainText.textContent = Math.max(1, 100 - val);
+  });
+}
+
+// === Presets ===
+function setupPresets() {
+  $$('.preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      lifeInput.value = btn.dataset.days;
+      lifeInput.focus();
+    });
+  });
+}
+
+// === Modal ===
+function toggleInfoModal() {
+  infoModal.classList.toggle('hidden');
+}
+
+// === Render Result ===
+function showResult(calc, check) {
+  const progressPercent = Math.min(calc.elapsedRatio * 100, 100);
+  const progressClass = getProgressClass(check.status);
+  const panelClass = check.canPick ? 'pass' : 'fail';
+  const icon = check.canPick ? '✅' : '❌';
+  const verdict = check.canPick ? '可拣货出库' : '不可拣货出库';
+
+  let reasonHtml = '';
+  if (calc.isExpired) {
+    reasonHtml = `<p class="reason-text danger">⚠ 该商品已过期 <strong>${Math.abs(calc.remainingDays)}</strong> 天，禁止出库</p>`;
+  } else if (!check.canPick) {
+    reasonHtml = `<p class="reason-text danger">⚠ 效期已消耗 <strong>${(calc.elapsedRatio * 100).toFixed(1)}%</strong>，超过规则阈值 <strong>${(check.threshold * 100).toFixed(0)}%</strong>，不符合出库要求</p>`;
+  } else if (check.status === 'warning') {
+    reasonHtml = `<p class="reason-text warn">⚠ 效期消耗在 1/5~1/3 之间，建议优先出库</p>`;
+  } else {
+    reasonHtml = `<p class="reason-text info">✓ 效期状态良好，可以正常出库</p>`;
+  }
+
+  resultPanel.style.display = '';
+  resultPanel.className = `result-panel ${panelClass}`;
+  resultPanel.innerHTML = `
+    <div class="result-verdict">
+      <div class="result-icon">${icon}</div>
+      <div class="result-verdict-text">${verdict}</div>
+    </div>
+
+    <div class="result-details">
+      <div class="detail-row"><span>生产日期</span><span>${dateInput.value}</span></div>
+      <div class="detail-row"><span>到期日期</span><span>${formatDate(calc.expiryDate)}</span></div>
+      <div class="detail-row"><span>已过天数</span><span>${calc.elapsedDays} 天</span></div>
+      <div class="detail-row"><span>剩余天数</span><span style="color:${calc.isExpired ? 'var(--danger)' : (check.canPick ? '#059669' : '#dc2626')};font-size:1.05rem;">${calc.remainingDays} 天</span></div>
+      <div class="detail-row"><span>应用规则</span><span>${getRuleLabel(selectedRule)}</span></div>
+    </div>
+
+    <div class="progress-container">
+      <div class="progress-bar">
+        <div class="progress-fill ${progressClass}" style="width:${progressPercent}%"></div>
+      </div>
+      <div class="progress-markers">
+        <span class="progress-marker" style="left:20%">1/5线</span>
+        <span class="progress-marker" style="left:33.33%">1/3线</span>
+      </div>
+      <div class="progress-info">
+        <span>已消耗 ${calc.elapsedDays} 天（${(calc.elapsedRatio * 100).toFixed(1)}%）</span>
+        <span>剩余 ${calc.remainingDays} 天（${(calc.remainingRatio * 100).toFixed(1)}%）</span>
+      </div>
+    </div>
+
+    ${reasonHtml}
+
+    <div class="rule-detail">
+      <span class="rule-item">
+        <span class="rule-dot ${check.rule1_3 ? 'pass-rule' : 'fail-rule'}"></span>
+        1/3 规则：${check.rule1_3 ? '通过 ✓' : '不通过 ✗'}
+      </span>
+      <span class="rule-item">
+        <span class="rule-dot ${check.rule1_5 ? 'pass-rule' : 'fail-rule'}"></span>
+        1/5 规则：${check.rule1_5 ? '通过 ✓' : '不通过 ✗'}
+      </span>
+    </div>
+  `;
+
+  resultPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// === Handle Check ===
+function handleCheck() {
+  const productionDate = dateInput.value;
+  const shelfLife = parseInt(lifeInput.value);
+
+  // Validation
+  if (!productionDate) {
+    dateInput.focus();
+    return;
+  }
+  if (!shelfLife || shelfLife < 1) {
+    lifeInput.focus();
+    return;
+  }
+  if (shelfLife > 36500) {
+    alert('保质期天数过大，请确认');
+    return;
+  }
+
+  const prodDateObj = new Date(productionDate + 'T00:00:00');
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  if (prodDateObj > today) {
+    alert('生产日期不能是未来日期');
+    return;
+  }
+
+  const calc = computeShelfLife(productionDate, shelfLife);
+  const check = checkRules(calc, selectedRule);
+  showResult(calc, check);
+}
+
+// === Events ===
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  handleCheck();
+});
+
+// === Init ===
+function init() {
+  setupRuleSelector();
+  setupPresets();
+  dateInput.value = formatDate(new Date());
+  lifeInput.value = '365';
+}
+
+init();
+
+// === PWA Service Worker (offline cache) ===
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js')
+    .then(() => console.log('✅ 离线缓存已启用'))
+    .catch(() => console.log('⚠ 离线缓存不可用'));
+}
+</script>
+
+</body>
+</html>
